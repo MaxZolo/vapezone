@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TBRSHOPTH</title>
+  <style>
+    /* โครงสร้างพื้นฐานของกล่องป๊อปอัป */
+.detail-modal {
+  display: none; /* ซ่อนไว้เริ่มต้น */
+  position: fixed;
+  z-index: 3000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.9);
+  justify-content: center;
+  align-items: center;
+  font-family: sans-serif;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.detail-modal-content {
+  background-color: #141414;
+  border: 1px solid #ff0033;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 900px;
+  padding: 30px;
+  position: relative;
+  box-shadow: 0 0 30px rgba(255, 0, 51, 0.2);
+}
+
+.detail-close-btn {
+  position: absolute;
+  right: 25px;
+  top: 15px;
+  font-size: 32px;
+  color: #888;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.detail-close-btn:hover { color: #ff0033; }
+
+/* จัดเลย์เอาท์แบ่ง ซ้าย-ขวา แบบในภาพ */
+.detail-layout {
+  display: flex;
+  gap: 40px;
+  margin-top: 20px;
+}
+
+.detail-left, .detail-right {
+  flex: 1;
+}
+
+/* ฝั่งซ้าย: กล่องรูปภาพ */
+.detail-image-box {
+  width: 100%;
+  background-color: #1a1a1a;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #222;
+}
+
+.detail-image-box img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.sold-out-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  border: 2px solid #ff0033;
+  padding: 10px 20px;
+  font-weight: bold;
+  font-size: 20px;
+  border-radius: 6px;
+  letter-spacing: 1px;
+}
+
+/* ฝั่งขวา: รายละเอียดข้อความ */
+#detail-title {
+  font-size: 24px;
+  color: #ffffff;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.detail-price {
+  font-size: 26px;
+  color: #ff0033;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.detail-divider {
+  border: 0;
+  border-top: 1px solid #222;
+  margin-bottom: 20px;
+}
+
+.detail-section {
+  margin-bottom: 25px;
+}
+
+.detail-section label {
+  display: block;
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+/* ปุ่มเลือกกลิ่น (Flavors) */
+.flavor-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.flavor-btn {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #333;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.flavor-btn:hover:not(.disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.flavor-btn.active {
+  background-color: #ff0033;
+  color: #fff;
+  border-color: #ff0033;
+  box-shadow: 0 0 10px rgba(255, 0, 51, 0.4);
+}
+
+.flavor-btn.disabled {
+  background-color: #111;
+  color: #444;
+  border-color: #222;
+  cursor: not-allowed;
+}
+
+/* ส่วนปรับเพิ่มลดจำนวนเครื่องหมาย + - */
+.quantity-control {
+  display: flex;
+  align-items: center;
+  background-color: #222;
+  width: 130px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.quantity-control button {
+  background: none;
+  border: none;
+  color: #fff;
+  width: 40px;
+  height: 35px;
+  font-size: 18px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.quantity-control button:hover { background-color: #333; }
+
+.quantity-control input {
+  width: 50px;
+  height: 35px;
+  background: none;
+  border: none;
+  color: #fff;
+  text-align: center;
+  font-size: 16px;
+}
+
+/* ปุ่มกดสั่งซื้อแอดไลน์ */
+.btn-action-order {
+  width: 100%;
+  padding: 15px;
+  background-color: #ff0033;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-action-order:hover { background-color: #cc0029; }
+
+/* ปุ่มกรณีของหมด */
+.btn-action-notify {
+  width: 100%;
+  padding: 15px;
+  background-color: #06C755;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* การแสดงผลบนมือถือให้ซ้อนกันแนวดิ่ง */
+@media (max-width: 768px) {
+  .detail-layout { flex-direction: column; gap: 20px; }
+  .detail-modal-content { padding: 20px; }
+}
+    /* --- ตั้งค่าพื้นฐาน (Reset & Theme Colors) --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Helvetica Neue', Arial, sans-serif, 'Noto Sans Thai';
+    }
+
+    body {
+      background-color: #0d0d0d; /* ดำสนิท */
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    /* --- แถบเมนูหลัก (Navbar) --- */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #141414; /* ดำเทา */
+      padding: 20px 40px;
+      border-bottom: 2px solid #ff0033; /* เส้นใต้สีแดงนีออน */
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+    }
+
+    .logo span {
+      color: #ff0033; /* เน้นสีแดง */
+      text-shadow: 0 0 10px rgba(255, 0, 51, 0.6);
+    }
+
+    .nav-links {
+      display: flex;
+      list-style: none;
+      gap: 25px;
+    }
+
+    .nav-links a {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: #ff0033;
+    }
+
+    /* --- ส่วนหัวข้อเว็บ (Hero Section) --- */
+    .hero {
+      text-align: center;
+      padding: 100px 20px;
+      background: linear-gradient(180deg, #141414 0%, #0d0d0d 100%);
+    }
+
+    .hero h1 {
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 15px;
+    }
+
+    .hero h1 span {
+      color: #ff0033;
+    }
+
+    .hero p {
+      color: #888888;
+      font-size: 18px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* --- โซนแสดงสินค้า (Product Section) --- */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    .section-title {
+      font-size: 28px;
+      margin-bottom: 30px;
+      border-left: 5px solid #ff0033;
+      padding-left: 15px;
+      text-transform: uppercase;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+    }
+
+    /* การ์ดสินค้า */
+    .product-card {
+      background-color: #161616;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      border-color: #ff0033;
+      box-shadow: 0 5px 20px rgba(255, 0, 51, 0.2);
+    }
+
+    /* จำลองรูปภาพสินค้าถ้ายังไม่มีไฟล์ภาพ */
+    .product-image {
+      width: 100%;
+      height: 220px;
+      background-color: #222;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #444;
+      font-weight: bold;
+      margin-bottom: 15px;
+      border: 1px dashed #333;
+    }
+
+    /* หากคุณมีรูปภาพ ให้ลบคอมเมนต์บรรทัดล่างนี้ออกเพื่อใช้งาน */
+    /* .product-image img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; } */
+
+    .product-name {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .product-price {
+      color: #ff0033;
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .btn-buy {
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      background-color: #ff0033;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-buy:hover {
+      background-color: #cc0029;
+      box-shadow: 0 0 10px rgba(255, 0, 51, 0.5);
+    }
+
+    /* --- ส่วนท้ายเว็บ (Footer) --- */
+    footer {
+      background-color: #141414;
+      text-align: center;
+      padding: 30px;
+      margin-top: 60px;
+      border-top: 1px solid #222;
+      color: #666;
+      font-size: 14px;
+    }
+
+    /* --- ระบบป๊อปอัปตะกร้าสินค้า (Modal Popup) --- */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.85);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: #1a1a1a;
+      border: 1px solid #ff0033;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 450px;
+      text-align: center;
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 20px;
+      top: 15px;
+      font-size: 28px;
+      color: #888;
+      cursor: pointer;
+    }
+
+    .close-btn:hover { color: #fff; }
+
+    .modal h3 { margin-bottom: 15px; color: #ff0033; }
+    
+    .contact-line-btn {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 12px 25px;
+      background-color: #06C755; /* สีเขียว Line */
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">THONBURI <span>SHOPTH</span></div>
+    <ul class="nav-links">
+      <li><a href="#">หน้าแรก</a></li>
+      <li><a href="#products">สินค้าทั้งหมด</a></li>
+      <li><a href="#contact">ติดต่อเรา</a></li>
+    </ul>
+  </nav>
+
+  <header class="hero">
+    <h1>WELCOME TO <span>THONBURISHOP</span></h1>
+    <p>คัดสรรแต่สินค้าคุณภาพระดับพรีเมียม กลิ่นชัด ควันแน่น พร้อมบริการจัดส่งด่วนถึงหน้าบ้านคุณตลอด 24 ชั่วโมง</p>
+  </header>
+
+  <main class="container" id="products">
+    <h2 class="section-title">สินค้าแนะนำร้อนแรง</h2>
+    
+    <div class="product-grid">
+      
+      <div class="product-card">
+        <div class="product-image">
+          <img src="https://img1.pic.in.th/images/d7707904-db0d-c1fc-f98a-69d119e1433d.md.webp" style="width: 100%; height: 220px; object-fit: cover; display: block;" alt="pod">
+        </div>
+        <div class="product-name">Marbo M Bar 10K Disposable Pod</div>
+        <div class="product-price">379 ฿</div>
+        <button class="btn-buy" onclick="orderProduct('Marbo M Bar 10K Disposable Pod', '379 ฿')">สั่งซื้อทันที</button>
+      </div>
+
+      <div class="product-card">
+        <div class="product-image">
+          <img src="https://img1.pic.in.th/images/product_2_20220509112524.md.jpg" style="width: 100%; height: 220px; object-fit: cover; display: block;" alt="pod">
+        </div>
+        <div class="product-name">INFY Device เครื่องเปล่า</div>
+        <div class="product-price">790 ฿</div>
+        <button class="btn-buy" onclick="orderProduct('INFY Device เครื่องเปล่า', '790 ฿')">สั่งซื้อทันที</button>
+      </div>
+
+      <div class="product-card">
+        <div class="product-image">
+          <img src="https://img1.pic.in.th/images/imagesd866c94cda4712cd.th.jpeg" style="width: 100%; height: 220px; object-fit: cover; display: block;" alt="pod">
+        </div>
+        <div class="product-name">Ks Quik Pro 15000 Puff Starter Kit</div>
+        <div class="product-price">350 ฿</div>
+        <button class="btn-buy" onclick="orderProduct('Ks Quik Pro 15000 Puff Starter Kit', '350 ฿')">สั่งซื้อทันที</button>
+      </div>
+
+    </div>
+  </main>
+
+  <div class="modal" id="orderModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <h3>ยืนยันการเลือกสินค้า</h3>
+      <p id="modal-text" style="margin: 15px 0; font-size: 18px;"></p>
+      <p style="color: #888;">กรุณาแคปหน้าจอนี้แล้วกดปุ่มด้านล่างเพื่อส่งออเดอร์และแจ้งที่อยู่จัดส่งทาง LINE ได้เลยครับ</p>
+      <a href="https://line.me" target="_blank" class="contact-line-btn">สั่งซื้อผ่าน LINE คลิกเลย</a>
+    </div>
+  </div>
+
+  <footer id="contact">
+    <p>&copy; 2026 THONBURISHOP. All Rights Reserved. สำหรับผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น</p>
+  </footer>
+
+  <script>
+    function orderProduct(name, price) {
+      const modal = document.getElementById('orderModal');
+      const modalText = document.getElementById('modal-text');
+      
+      modalText.innerHTML = `คุณเลือก: <strong>${name}</strong><br>ราคา: <span style="color:#ff0033; font-weight:bold;">${price}</span>`;
+      modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('orderModal').style.display = 'none';
+    }
+
+    // ปิดป๊อปอัปเมื่อกดพื้นที่ว่างด้านนอก
+    window.onclick = function(event) {
+      const modal = document.getElementById('orderModal');
+      if (event.target == modal) {
+        modal.style.display = 'none';
+      }
+    }
+  </script> 
+  
+  <!-- ปุ่มการ์ดสินค้าเดิมของคุณ ให้เพิ่มสั่ง onclick เข้าไปแบบนี้ -->
+<!-- <div class="product-card" onclick="openProductDetail('Marbo M Bar 10K', '379 ฿', 'รูปภาพของคุณ.png')"> ... </div> -->
+
+<!-- หน้าต่างป๊อปอัปรายละเอียดสินค้า -->
+<div id="productDetailModal" class="detail-modal">
+  <div class="detail-modal-content">
+    <!-- ปุ่มปิดมุมขวาบน -->
+    <span class="detail-close-btn" onclick="closeProductDetail()">&times;</span>
+    
+    <div class="detail-layout">
+      <!-- ฝั่งซ้าย: รูปภาพสินค้าใหญ่ -->
+      <div class="detail-left">
+        <div class="detail-image-box">
+          <img id="detail-img" src="" alt="Product Image">
+          <!-- ตัวอย่างป้ายแสตมป์ทับรูปถ้าสินค้าหมด (สามารถเปิด-ปิดคลาสนี้ได้) -->
+          <div class="sold-out-badge" id="sold-out-tag" style="display: none;">SOLD OUT</div>
+        </div>
+      </div>
+      
+      <!-- ฝั่งขวา: รายละเอียดและการเลือกของลูกค้า -->
+      <div class="detail-right">
+        <h2 id="detail-title">ชื่อสินค้า</h2>
+        <div class="detail-price" id="detail-price">0 ฿</div>
+        
+        <hr class="detail-divider">
+        
+        <!-- ส่วนเลือกกลิ่น (Flavors) -->
+        <div class="detail-section">
+          <label>Flavors - กลิ่น</label>
+          <div class="flavor-grid">
+            <button class="flavor-btn" onclick="selectFlavor(this)">Cola Lemon</button>
+            <button class="flavor-btn" onclick="selectFlavor(this)">Watermelon</button>
+            <button class="flavor-btn" onclick="selectFlavor(this)">Blueberry</button>
+            <button class="flavor-btn" onclick="selectFlavor(this)">Strawberry</button>
+            <button class="flavor-btn" onclick="selectFlavor(this)">Grape</button>
+            <button class="flavor-btn disabled" disabled>Yogurt (หมด)</button>
+          </div>
+        </div>
+        
+        <!-- ส่วนปรับจำนวน -->
+        <div class="detail-section">
+          <label>จำนวน</label>
+          <div class="quantity-control">
+            <button onclick="changeQuantity(-1)">-</button>
+            <input type="number" id="product-qty" value="1" min="1" readonly>
+            <button onclick="changeQuantity(1)">+</button>
+          </div>
+        </div>
+        
+        <!-- ปุ่มดำเนินการหลัก (เปลี่ยนสถานะได้ตามต้องการ) -->
+        <!-- แบบที่ 1: ปุ่มสั่งซื้อ (ธีมสีแดง) -->
+        <button class="btn-action-order" id="btn-submit-order" onclick="submitToLine()">สั่งซื้อทันทีผ่าน LINE</button>
+        
+        <!-- แบบที่ 2: ปุ่มแจ้งเตือนกรณีสินค้าหมด (ธีมสีเขียวแบบรูปตัวอย่าง) -->
+        <button class="btn-action-notify" id="btn-notify-stock" style="display: none;">แจ้งเตือนเมื่อสินค้าเข้า</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
